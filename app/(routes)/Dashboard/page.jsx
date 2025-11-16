@@ -22,15 +22,27 @@ import { toast } from 'sonner'
 function page() {
 
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchUserProfile = async () => {
-    const response = await axios.get(`/api/posts`);
-    const formattedPosts = response.data.formattedPosts.map((post) => ({
-      ...post,
-      liked: post.likes || false,
-      applied: post.applied || false,
-    }));
-    setPosts(formattedPosts);
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await axios.get(`/api/posts`);
+      const formattedPosts = response.data.formattedPosts.map((post) => ({
+        ...post,
+        liked: post.likes || false,
+        applied: post.applied || false,
+      }));
+      setPosts(formattedPosts);
+    } catch (error) {
+      console.error("Error fetching posts:", error);
+      setError("Failed to load posts. Please try again later.");
+      toast.error("Failed to load posts");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -194,6 +206,39 @@ function page() {
       console.error("Error posting job:", error);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen">
+        <LeftSidebar />
+        <div className="flex items-center justify-center flex-1 w-full min-h-screen">
+          <div className="text-center">
+            <div className="inline-block w-8 h-8 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin mb-4"></div>
+            <p className="text-lg text-gray-600">Loading posts...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex">
+        <LeftSidebar />
+        <div className="flex items-center justify-center flex-1 w-full h-full">
+          <div className="text-center">
+            <p className="text-lg text-red-500">{error}</p>
+            <button 
+              onClick={fetchUserProfile}
+              className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex">

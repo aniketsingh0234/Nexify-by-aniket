@@ -6,18 +6,32 @@ import { useUser } from "@/hooks/useUserSession";
 import Link from "next/link";
 
 function LeftSidebar() {
-  const [user, setUsers] = useState([]);
+  const [user, setUsers] = useState({});
   const [postCount, setPostCount] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   const { handleSignOut } = useUser();
 
   const fetchUserData = async () => {
     try {
+      setLoading(true);
       const response = await axios.get("/api/user");
-      setUsers(response.data.user); // Set the users array
-      setPostCount(response.data.data); // Set the post count
+      setUsers(response.data.user || {}); // Set the users object
+      setPostCount(response.data.data || 0); // Set the post count
     } catch (error) {
       console.error("Error fetching user data or post count:", error);
+      // Set default values on error
+      setUsers({ 
+        avatar: "https://images.unsplash.com/photo-1575995872537-3793d29d972c",
+        fullname: "User",
+        email: "",
+        mobileno: "",
+        shortBio: "",
+        topSkills: []
+      });
+      setPostCount(0);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -25,11 +39,24 @@ function LeftSidebar() {
     fetchUserData();
   }, []);
 
+  if (loading) {
+    return (
+      <div className="fixed left-0 top-auto flex-col hidden h-screen gap-2 p-4 border-r shadow-xl xl:flex w-80">
+        <div className="flex items-center justify-center h-full w-full">
+          <div className="text-center">
+            <div className="inline-block w-6 h-6 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin mb-2"></div>
+            <p className="text-sm text-gray-500">Loading...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed left-0 top-auto flex-col hidden h-screen gap-2 p-4 border-r shadow-xl xl:flex w-80">
       <div>
         {/* User Info */}
-        <Link href={`/Profile/${user.id}`} className="p-4">
+        <Link href={user.id ? `/Profile/${user.id}` : '#'} className="p-4">
           <div className="flex flex-col items-center">
             <img
               src={user.avatar}
